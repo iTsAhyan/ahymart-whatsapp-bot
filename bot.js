@@ -1,4 +1,7 @@
-const express=require('express');const QRCode=require('qrcode');
+const express=require('express');const QRCode=require('qrcode');const fs=require('fs');const path=require('path');
+const SB_URL=process.env.SUPABASE_URL||'https://fungoqxjvmcpfqokqgaa.supabase.co';const SB_KEY=process.env.SUPABASE_SERVICE_KEY||'';
+async function sbSyncDown(dir){if(!SB_KEY)return;try{const r=await fetch(SB_URL+'/rest/v1/wa_auth?select=name,data',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}});const rows=await r.json();if(Array.isArray(rows)&&rows.length){fs.mkdirSync(dir,{recursive:true});for(const row of rows)fs.writeFileSync(path.join(dir,row.name),row.data);console.log('AUTH DOWN',rows.length)}}catch(e){console.log('AUTH DOWN ERR',e.message)}}
+async function sbSyncUp(dir){if(!SB_KEY||!fs.existsSync(dir))return;try{for(const f of fs.readdirSync(dir)){const data=fs.readFileSync(path.join(dir,f),'utf8');await fetch(SB_URL+'/rest/v1/wa_auth',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'content-type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:f,data})})}console.log('AUTH UP OK')}catch(e){console.log('AUTH UP ERR',e.message)}}
 const {default:makeWASocket,useMultiFileAuthState,DisconnectReason,fetchLatestBaileysVersion}=require('@whiskeysockets/baileys');
 const app=express();let qrData='',status='starting',pairCode='',botOn=true;
 const OWNER='8801865185165@s.whatsapp.net';
@@ -48,10 +51,12 @@ async function reply(sock,jid,text){
  }
 }
 async function start(){
+ await sbSyncDown(__dirname+'/auth');
  const {state,saveCreds}=await useMultiFileAuthState(__dirname+'/auth');
+ setInterval(()=>sbSyncUp(__dirname+'/auth'),30000);
  const {version}=await fetchLatestBaileysVersion();
  const sock=makeWASocket({auth:state,version,browser:['Ubuntu','Chrome','20.0.04']});
- sock.ev.on('creds.update',saveCreds);
+ sock.ev.on('creds.update',async()=>{await saveCreds();sbSyncUp(__dirname+'/auth')});
  if(!state.creds.registered){setTimeout(async()=>{try{pairCode=await sock.requestPairingCode('8801865185165');console.log('PAIR',pairCode)}catch(e){console.log('PAIR ERR',e.message)}},3000)}
  sock.ev.on('connection.update',u=>{if(u.qr)qrData=u.qr;if(u.connection==='open'){status='open';qrData='';pairCode='';console.log('OPEN botOn='+botOn)}if(u.connection==='close'){status='close';if(u.lastDisconnect?.error?.output?.statusCode!==DisconnectReason.loggedOut)setTimeout(start,3000)}});
  sock.ev.on('call',async calls=>{for(const c of calls){if(c.status==='offer'){try{await sock.rejectCall(c.id,c.from)}catch(e){} if(botOn)enqueue(c.from,async()=>{await sock.sendMessage(c.from,{text:'Ami Aira, AhyMart er salesman. Dukkhoito, ami cole kotha bolte pari na. Message e likhun, ami ekhanei reply dibo. Product/order: https://ahymart.com'})})}}});
