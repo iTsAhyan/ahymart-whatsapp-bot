@@ -13,11 +13,11 @@ const PRODUCTS=[
  {k:['heater','হিটার','room heater'],n:'Mini Room Heater',p:1190,id:14,img:'room-heater.webp'},
  {k:['baby','বেবি','suit'],n:'Baby Winter Suit',p:790,id:15,img:'baby-winter-suit.webp'},
  {k:['camera','ক্যামেরা','ip camera','a9'],n:'A9 IP Camera WiFi',p:890,id:16,img:'ip-camera-a9.webp'},
- {k:['razor','রেজার','trimmer'],n:'Electric Razor Trimmer',p:850,id:17,img:'razor.webp'},
+ {k:['razor','রেজার','trimmer','দাড়ি','dari','shaver','শেভ'],n:'Electric Razor Trimmer',p:850,id:17,img:'razor.webp'},
  {k:['massage comb','ম্যাসাজ'],n:'Electric Massage Comb',p:1790,id:18,img:'massage-comb.webp'},
  {k:['serum','সিরাম','teeth','hismile'],n:'Hismile V34 Teeth Serum',p:690,id:19,img:'hismile-serum.webp'},
  {k:['scalp','স্ক্যাল্প'],n:'Scalp Applicator Comb',p:590,id:20,img:'scalp-comb.webp'},
- {k:['kemei','grooming','কেমেই'],n:'Kemei KM-6330 Grooming Kit',p:1090,id:21,img:'kemei-grooming.webp'},
+ {k:['kemei','grooming','কেমেই','চুল কাটা','chul kata','hair cut','clipper','ক্লিপার','চুল ছাঁটা','গ্রুমিং'],n:'Kemei KM-6330 Grooming Kit',p:1090,id:21,img:'kemei-grooming.webp'},
  {k:['straightener','স্ট্রেইটনার'],n:'Hair Straightener Comb',p:850,id:22,img:'hair-straightener-comb.webp'}];
 function findProduct(t){t=t.toLowerCase();return PRODUCTS.find(x=>x.k.some(k=>t.includes(k)))}
 app.get('/',async(req,res)=>{if(status==='open')return res.send('<h1>AhyMart WhatsApp Bot Connected</h1><p>Bot '+(botOn?'ON':'OFF')+'</p>');if(pairCode)return res.send(`<h1>Pairing Code: ${pairCode}</h1><p>WhatsApp > Linked Devices > Link with phone number instead</p><script>setTimeout(()=>location.reload(),15000)</script>`);if(qrData){const img=await QRCode.toDataURL(qrData);return res.send(`<h1>WhatsApp QR Scan Koro</h1><img src="${img}" width="350"><p>WhatsApp > Linked Devices > Link a Device</p><script>setTimeout(()=>location.reload(),10000)</script>`)}res.send('<h1>QR asche...</h1><script>setTimeout(()=>location.reload(),3000)</script>')});
@@ -32,6 +32,17 @@ async function reply(sock,jid,text){
  const wantsMedia=/photo|pic|chobi|ছবি|video|ভিডিও|image/.test(low);
  if(prod&&wantsMedia){
   try{await sock.sendMessage(jid,{image:{url:'https://ahymart.com/assets/products/'+prod.img},caption:prod.n+' — ৳'+prod.p+'\n🛒 Order: https://ahymart.com/#product-'+prod.id+'\n🚚 Delivery Dhaka ৳70, bairer ৳120 advance, product er dam delivery te.'});return}catch(e){console.log('IMG ERR',e.message)}
+ }
+ const negotiates=/kom|কম|discount|ছাড়|dam kom|price kom|aro kom|শেষ দাম|last price/.test(low);
+ if(negotiates){
+  const pn=prod?prod.n+' ৳'+prod.p:'amader product';
+  await sock.sendMessage(jid,{text:'Bhaiya/Apu, bujhte parchi dam niye vabchen. '+pn+' — ei damer cheye kom dame onno jaygay duplicate product bikri hoy, kintu amra AhyMart-e 100% authentic product-i bikri kori, tai damta emon. Login kore order korle website-e discount-o paben. Order: https://ahymart.com'+(prod?'/#product-'+prod.id:'')+' Delivery Dhaka ৳70, bairer ৳120 advance, product er dam delivery te.'});
+  return;
+ }
+ if(prod&&/চুল কাটা|chul kata|দাড়ি|dari|grooming|clipper/.test(low)){
+  await sock.sendMessage(jid,{text:'Ji, bujhlam — chul kata / dari kata machine mane grooming kit-i khujchen. Amader kache '+prod.n+' ache, dam ৳'+prod.p+', 100% authentic. Chul, dari, nose hair sob kaj-i hobe. Order: https://ahymart.com/#product-'+prod.id+' Delivery Dhaka ৳70, bairer ৳120 advance, product er dam delivery te diben.'});
+  try{await sock.sendMessage(jid,{image:{url:'https://ahymart.com/assets/products/'+prod.img},caption:prod.n+' — ৳'+prod.p})}catch(e){}
+  return;
  }
  let answer='';
  try{
