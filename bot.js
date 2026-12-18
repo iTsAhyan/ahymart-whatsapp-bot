@@ -23,12 +23,14 @@ function findProduct(t){t=t.toLowerCase();return PRODUCTS.find(x=>x.k.some(k=>t.
 app.get('/',async(req,res)=>{if(status==='open')return res.send('<h1>AhyMart WhatsApp Bot Connected</h1><p>Bot '+(botOn?'ON':'OFF')+'</p>');if(pairCode)return res.send(`<h1>Pairing Code: ${pairCode}</h1><p>WhatsApp > Linked Devices > Link with phone number instead</p><script>setTimeout(()=>location.reload(),15000)</script>`);if(qrData){const img=await QRCode.toDataURL(qrData);return res.send(`<h1>WhatsApp QR Scan Koro</h1><img src="${img}" width="350"><p>WhatsApp > Linked Devices > Link a Device</p><script>setTimeout(()=>location.reload(),10000)</script>`)}res.send('<h1>QR asche...</h1><script>setTimeout(()=>location.reload(),3000)</script>')});
 app.listen(process.env.PORT||3000);
 setInterval(()=>{fetch('https://ahymart-whatsapp-bot.onrender.com/').catch(()=>{})},10000);
-const queues=new Map();
+const queues=new Map();const histories=new Map();
 function enqueue(jid,fn){const prev=queues.get(jid)||Promise.resolve();const next=prev.then(fn).catch(e=>console.log('QUEUE ERR',e.message));queues.set(jid,next);return next}
 async function reply(sock,jid,text){
  const low=text.toLowerCase();
+ const hist=histories.get(jid)||[];hist.push({role:'user',text});while(hist.length>12)hist.shift();histories.set(jid,hist);
+ const lastProd=[...hist].reverse().map(h=>findProduct(h.text)).find(Boolean);
  if(/social|facebook|instagram|tiktok|youtube|telegram|pinterest|link dao|page link/.test(low)){await sock.sendMessage(jid,{text:SOCIAL});return}
- const prod=findProduct(text);
+ const prod=findProduct(text)||lastProd;
  const wantsMedia=/photo|pic|chobi|ছবি|video|ভিডিও|image/.test(low);
  if(prod&&wantsMedia){
   try{await sock.sendMessage(jid,{image:{url:'https://ahymart.com/assets/products/'+prod.img},caption:prod.n+' — ৳'+prod.p+'\n🛒 Order: https://ahymart.com/#product-'+prod.id+'\n🚚 Delivery Dhaka ৳70, bairer ৳120 advance, product er dam delivery te.'});return}catch(e){console.log('IMG ERR',e.message)}
@@ -47,7 +49,7 @@ async function reply(sock,jid,text){
  }
  let answer='';
  try{
-  const r=await fetch('https://ahymart.com/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:text,history:[]})});
+  const r=await fetch('https://ahymart.com/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:text,history:hist.slice(0,-1)})});
   const d=await r.json();answer=(d.reply||d.answer||'').replace(/<[^>]+>/g,'').trim();
  }catch(e){console.log('CHAT ERR',e.message)}
  if(!answer||/fallback/i.test(answer)){
