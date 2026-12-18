@@ -33,6 +33,7 @@ async function reply(sock,jid,text){
  if(prod&&wantsMedia){
   try{await sock.sendMessage(jid,{image:{url:'https://ahymart.com/assets/products/'+prod.img},caption:prod.n+' — ৳'+prod.p+'\n🛒 Order: https://ahymart.com/#product-'+prod.id+'\n🚚 Delivery Dhaka ৳70, bairer ৳120 advance, product er dam delivery te.'});return}catch(e){console.log('IMG ERR',e.message)}
  }
+ if(/^(hi|hello|hey|assalamu|আসসালামু|হাই|হ্যালো)/.test(low)){await sock.sendMessage(jid,{text:'Assalamu alaikum! Ami Aira, AhyMart er salesman. Ki product lagbe bolun, ami dam ar details diye dicchi. Sob product: https://ahymart.com'});return}
  const negotiates=/kom|কম|discount|ছাড়|dam kom|price kom|aro kom|শেষ দাম|last price/.test(low);
  if(negotiates){
   const pn=prod?prod.n+' ৳'+prod.p:'amader product';
