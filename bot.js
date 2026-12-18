@@ -69,7 +69,7 @@ async function reply(sock,jid,text,senderNum){
   try{await sock.sendMessage(ADMIN,{text:'📩 Customer মানুষের সাথে কথা বলতে চায়\nনম্বর: +'+(senderNum||jid.split('@')[0])+'\nমেসেজ: '+text})}catch(e){}
   await sock.sendMessage(jid,{text:'আপনার মেসেজ অ্যাডমিন টিমের কাছে পাঠিয়ে দিলাম, তারা যোগাযোগ করবেন। ততক্ষণে প্রোডাক্ট নিয়ে কিছু জানতে চাইলে আমাকে বলুন।'});return;
  }
- if(/সবথেকে ভালো|সবচেয়ে ভালো|best|কোনটা ভালো|সাজেস্ট|suggest/.test(low)){await sock.sendMessage(jid,{text:'আমাদের সবচেয়ে বেশি চলা প্রোডাক্টগুলো হলো — B72 Earbuds ৳১৬৯০, Mini Room Heater ৳১১৯০, Clothes Dryer ৳১৬৯০ আর Kemei Grooming Kit ৳১০৯০। সবই ১০০% অথেনটিক। কোনটা লাগবে বলুন, ছবি পাঠিয়ে দিচ্ছি। সব প্রোডাক্ট: https://ahymart.com'});return}
+ if(/সবথেকে ভালো|সবচেয়ে ভালো|best|কোনটা ভালো|সাজেস্ট|suggest/.test(low)){await sock.sendMessage(jid,{text:'আমাদের সবচেয়ে বেশি চলা প্রোডাক্টগুলো হলো — B72 Earbuds ৳১৬৯০, Mini Room Clothes Dryer ৳১৬৯০ আর Kemei Grooming Kit ৳১০৯০। সবই ১০০% অথেনটিক। কোনটা লাগবে বলুন, ছবি পাঠিয়ে দিচ্ছি। সব প্রোডাক্ট: https://ahymart.com'});return}
  const negotiates=/kom|কম|discount|ছাড়|dam kom|price kom|aro kom|শেষ দাম|last price/.test(low);
  if(negotiates){
   const pn=prod?prod.n+' ৳'+prod.p:'amader product';
@@ -88,7 +88,7 @@ async function reply(sock,jid,text,senderNum){
  }catch(e){console.log('CHAT ERR',e.message)}
  if(!answer||/fallback/i.test(answer)){
   if(prod)answer='Ami Aira, AhyMart er salesman. '+prod.n+' er dam ৳'+prod.p+'. Order: https://ahymart.com/#product-'+prod.id+' ডেলিভারি ঢাকায় ৳৭০, বাইরে ৳১২০ অগ্রিম, প্রোডাক্টের দাম ডেলিভারিতে দিবেন।';
-  else if(/dam|price|product|order|delivery|কিন|দাম/.test(low))answer='আমি আইরা, AhyMart-এর সেলসম্যান। আমাদের প্রোডাক্ট: Earbuds ৳১৬৯০, Neckband ৳৯৯০, Dryer ৳১৬৯০, Heater ৳১১৯০, Baby Suit ৳৭৯০, Camera ৳৮৯০, Razor ৳৮৫০, Massage Comb ৳১৭৯০, Serum ৳৬৯০, Scalp Comb ৳৫৯০, Kemei Kit ৳১০৯০, Straightener ৳৮৫০। অর্ডার: https://ahymart.com';
+  else if(/dam|price|product|order|delivery|কিন|দাম/.test(low))answer='আমি আইরা, AhyMart-এর সেলসম্যান। আমাদের প্রোডাক্ট: Earbuds ৳১৬৯০, Neckband ৳৯৯০, Dryer ৳১৬৯০, Baby Suit ৳৭৯০, Camera ৳৮৯০, Razor ৳৮৫০, Massage Comb ৳১৭৯০, Serum ৳৬৯০, Scalp Comb ৳৫৯০, Kemei Kit ৳১০৯০, Straightener ৳৮৫০। অর্ডার: https://ahymart.com';
   else answer='আমি আইরা, AhyMart-এর সেলসম্যান। আমি শুধু আমাদের প্রোডাক্ট, দাম আর অর্ডার নিয়ে সাহায্য করতে পারি। কোন প্রোডাক্ট লাগবে বলুন, ছবিসহ দাম বলে দিচ্ছি। https://ahymart.com';
  }
  // kokhono nijeke AI bolbe na
