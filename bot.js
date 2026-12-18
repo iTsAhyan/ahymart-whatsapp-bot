@@ -23,9 +23,9 @@ function findProduct(t){t=t.toLowerCase();return PRODUCTS.find(x=>x.k.some(k=>t.
 app.get('/',async(req,res)=>{if(status==='open')return res.send('<h1>AhyMart WhatsApp Bot Connected</h1><p>Bot '+(botOn?'ON':'OFF')+'</p>');if(pairCode)return res.send(`<h1>Pairing Code: ${pairCode}</h1><p>WhatsApp > Linked Devices > Link with phone number instead</p><script>setTimeout(()=>location.reload(),15000)</script>`);if(qrData){const img=await QRCode.toDataURL(qrData);return res.send(`<h1>WhatsApp QR Scan Koro</h1><img src="${img}" width="350"><p>WhatsApp > Linked Devices > Link a Device</p><script>setTimeout(()=>location.reload(),10000)</script>`)}res.send('<h1>QR asche...</h1><script>setTimeout(()=>location.reload(),3000)</script>')});
 app.listen(process.env.PORT||3000);
 setInterval(()=>{fetch('https://ahymart-whatsapp-bot.onrender.com/').catch(()=>{})},10000);
-const queues=new Map();const histories=new Map();const interested=new Map();let knownIds=new Set([11,12,13,14,15,16,17,18,19,20,21,22]);
+const queues=new Map();const histories=new Map();const interested=new Map();const pendingReport=new Set();let knownIds=new Set([11,12,13,14,15,16,17,18,19,20,21,22]);
 function enqueue(jid,fn){const prev=queues.get(jid)||Promise.resolve();const next=prev.then(fn).catch(e=>console.log('QUEUE ERR',e.message));queues.set(jid,next);return next}
-async function reply(sock,jid,text){
+async function reply(sock,jid,text,senderNum){
  const low=text.toLowerCase();
  const hist=histories.get(jid)||[];hist.push({role:'user',text});while(hist.length>12)hist.shift();histories.set(jid,hist);
  const lastProd=[...hist].reverse().map(h=>findProduct(h.text)).find(Boolean);
@@ -37,9 +37,15 @@ async function reply(sock,jid,text){
  }
  if(/^(hi|hello|hey|assalamu|আসসালামু|হাই|হ্যালো)/.test(low)){await sock.sendMessage(jid,{text:'আসসালামু আলাইকুম! আমি আইরা, AhyMart-এর সেলসম্যান। কোন প্রোডাক্ট লাগবে বলুন, দাম আর বিস্তারিত বলে দিচ্ছি। সব প্রোডাক্ট: https://ahymart.com'});return}
  const ADMIN='8801821530064@s.whatsapp.net';
- if(/অভিযোগ|রিপোর্ট|complain|report|খারাপ|নষ্ট|ভাঙা|ভুল প্রোডাক্ট|সাজেশন|suggestion|পরামর্শ/.test(low)){
-  try{await sock.sendMessage(ADMIN,{text:'📩 AhyMart রিপোর্ট/অভিযোগ\nনম্বর: +'+jid.split('@')[0]+'\nমেসেজ: '+text})}catch(e){}
+ if(pendingReport.has(jid)){
+  pendingReport.delete(jid);
+  try{await sock.sendMessage(ADMIN,{text:'📩 AhyMart রিপোর্ট/অভিযোগ\nনম্বর: +'+(senderNum||jid.split('@')[0])+'\nমেসেজ: '+text})}catch(e){}
   await sock.sendMessage(jid,{text:'ধন্যবাদ জানানোর জন্য। আপনার রিপোর্টটি অ্যাডমিন টিমের কাছে পাঠিয়ে দেওয়া হলো, তারা দেখে ব্যবস্থা নিবেন। আর কিছু লাগলে বলুন, আমি আইরা আছি।'});return;
+ }
+ if(/অভিযোগ|রিপোর্ট|complain|report|সাজেশন|suggestion|পরামর্শ/.test(low)){
+  if(text.trim().length<25){pendingReport.add(jid);await sock.sendMessage(jid,{text:'জি, বলুন তো কী রিপোর্ট আছে? বিস্তারিত লিখে পাঠান, আমি অ্যাডমিন টিমের কাছে পৌঁছে দিচ্ছি।'});return}
+  try{await sock.sendMessage(ADMIN,{text:'📩 AhyMart রিপোর্ট/অভিযোগ\nনম্বর: +'+(senderNum||jid.split('@')[0])+'\nমেসেজ: '+text})}catch(e){}
+  await sock.sendMessage(jid,{text:'ধন্যবাদ জানানোর জন্য। আপনার রিপোর্টটি অ্যাডমিন টিমের কাছে পাঠিয়ে দেওয়া হলো, তারা দেখে ব্যবস্থা নিবেন।'});return;
  }
  if(/^(ও+|আচ্ছা|হুম+|হ্যাঁ|হ্যা|ok|okay|ঠিক আছে|ধন্যবাদ|thanks|thank you|👍|❤️|😊|🙂|ভালো|বুঝলাম)[\s!.😊👍❤️]*$/i.test(text.trim())){
   await sock.sendMessage(jid,{text:prod?('জি, '+prod.n+' নিতে চাইলে এখান থেকে অর্ডার করুন: https://ahymart.com/#product-'+prod.id+' — ডেলিভারি চার্জ অগ্রিম, প্রোডাক্টের দাম ডেলিভারিতে। আর কোনো প্রোডাক্ট দেখবেন?'):'জি, ধন্যবাদ। আর কোনো প্রোডাক্ট লাগলে বলুন, আমি আইরা সাহায্য করছি। সব প্রোডাক্ট: https://ahymart.com'});return;
@@ -55,7 +61,7 @@ async function reply(sock,jid,text){
  if(/রিটার্ন|ফেরত|return|refund|টাকা ফেরত/.test(low)){await sock.sendMessage(jid,{text:'প্রোডাক্টে সমস্যা থাকলে ডেলিভারির সময় চেক করে জানাবেন, আমরা বদলে দেওয়ার ব্যবস্থা করবো। বিস্তারিত ওয়েবসাইটে: https://ahymart.com'});return}
  if(/দোকান কোথায়|ঠিকানা|location|কোথায় আপনারা/.test(low)){await sock.sendMessage(jid,{text:'আমরা রাজশাহী থেকে সারাদেশে অনলাইনে ডেলিভারি দিই। অর্ডার করুন: https://ahymart.com'});return}
  if(/মানুষ|এজেন্ট|মালিক|human|agent/.test(low)){
-  try{await sock.sendMessage(ADMIN,{text:'📩 Customer মানুষের সাথে কথা বলতে চায়\nনম্বর: +'+jid.split('@')[0]+'\nমেসেজ: '+text})}catch(e){}
+  try{await sock.sendMessage(ADMIN,{text:'📩 Customer মানুষের সাথে কথা বলতে চায়\nনম্বর: +'+(senderNum||jid.split('@')[0])+'\nমেসেজ: '+text})}catch(e){}
   await sock.sendMessage(jid,{text:'আপনার মেসেজ অ্যাডমিন টিমের কাছে পাঠিয়ে দিলাম, তারা যোগাযোগ করবেন। ততক্ষণে প্রোডাক্ট নিয়ে কিছু জানতে চাইলে আমাকে বলুন।'});return;
  }
  if(/সবথেকে ভালো|সবচেয়ে ভালো|best|কোনটা ভালো|সাজেস্ট|suggest/.test(low)){await sock.sendMessage(jid,{text:'আমাদের সবচেয়ে বেশি চলা প্রোডাক্টগুলো হলো — B72 Earbuds ৳১৬৯০, Mini Room Heater ৳১১৯০, Clothes Dryer ৳১৬৯০ আর Kemei Grooming Kit ৳১০৯০। সবই ১০০% অথেনটিক। কোনটা লাগবে বলুন, ছবি পাঠিয়ে দিচ্ছি। সব প্রোডাক্ট: https://ahymart.com'});return}
@@ -111,7 +117,7 @@ async function start(){
    if(!botOn)continue;
    if(!text){enqueue(jid,async()=>{await sock.sendMessage(jid,{text:'আমি আইরা, AhyMart-এর সেলসম্যান। কোন প্রোডাক্ট লাগবে লিখে বলুন, দাম আর বিস্তারিত বলে দিচ্ছি। https://ahymart.com'})});continue}
    console.log('MSG',jid,text);
-   enqueue(jid,()=>reply(sock,jid,text));
+   const senderNum=((m.key.remoteJidAlt||m.key.participantAlt||'').split('@')[0])||jid.split('@')[0];enqueue(jid,()=>reply(sock,jid,text,senderNum));
   }
  });
 }
