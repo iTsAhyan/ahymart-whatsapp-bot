@@ -6,19 +6,7 @@ const {default:makeWASocket,useMultiFileAuthState,DisconnectReason,fetchLatestBa
 const app=express();let qrData='',status='starting',pairCode='',botOn=true;
 const OWNER='8801865185165@s.whatsapp.net';
 const SOCIAL='AhyMart er sob social link:\n🌐 Website: https://ahymart.com\n📘 Facebook Page: https://www.facebook.com/profile.php?id=61597784124546\n📸 Instagram: https://www.instagram.com/ahymartbd/\n🎵 TikTok: https://www.tiktok.com/@ahymartbd\n▶️ YouTube: https://www.youtube.com/@AhyMartBD\n✈️ Telegram: https://t.me/ahymartbd\n📌 Pinterest: https://www.pinterest.com/ahymartbd/';
-const PRODUCTS=[
- {k:['earbud','ইয়ারবাড','b72'],n:'B72 Wireless Earbuds (3 Pair)',p:1690,id:11,img:'earbuds-b72.webp'},
- {k:['neckband','নেকব্যান্ড'],n:'FRB N-26 Wireless Neckband',p:990,id:12,img:'neckband.webp'},
- {k:['dryer','ড্রায়ার','kapor'],n:'Portable Electric Clothes Dryer',p:1690,id:13,img:'clothes-dryer.webp'},
- {k:['heater','হিটার','room heater'],n:'Mini Room Heater',p:1190,id:14,img:'room-heater.webp'},
- {k:['baby','বেবি','suit'],n:'Baby Winter Suit',p:790,id:15,img:'baby-winter-suit.webp'},
- {k:['camera','ক্যামেরা','ip camera','a9'],n:'A9 IP Camera WiFi',p:890,id:16,img:'ip-camera-a9.webp'},
- {k:['razor','রেজার','trimmer','দাড়ি','dari','shaver','শেভ'],n:'Electric Razor Trimmer',p:850,id:17,img:'razor.webp'},
- {k:['massage comb','ম্যাসাজ'],n:'Electric Massage Comb',p:1790,id:18,img:'massage-comb.webp'},
- {k:['serum','সিরাম','teeth','hismile'],n:'Hismile V34 Teeth Serum',p:690,id:19,img:'hismile-serum.webp'},
- {k:['scalp','স্ক্যাল্প'],n:'Scalp Applicator Comb',p:590,id:20,img:'scalp-comb.webp'},
- {k:['kemei','grooming','কেমেই','চুল কাটা','chul kata','hair cut','clipper','ক্লিপার','চুল ছাঁটা','গ্রুমিং'],n:'Kemei KM-6330 Grooming Kit',p:1090,id:21,img:'kemei-grooming.webp'},
- {k:['straightener','স্ট্রেইটনার'],n:'Hair Straightener Comb',p:850,id:22,img:'hair-straightener-comb.webp'}];
+let PRODUCTS=[];async function loadProducts(){try{const r=await fetch('https://ahymart.com/products.json');const j=await r.json();PRODUCTS=j.products.map(p=>({id:p.id,n:p.name,p:p.price,k:p.keys}))}catch(e){}}loadProducts();setInterval(loadProducts,3600000);
 function findProduct(t){t=t.toLowerCase();return PRODUCTS.find(x=>x.k.some(k=>t.includes(k)))}
 app.get('/',async(req,res)=>{if(status==='open')return res.send('<h1>AhyMart WhatsApp Bot Connected</h1><p>Bot '+(botOn?'ON':'OFF')+'</p>');if(pairCode)return res.send(`<h1>Pairing Code: ${pairCode}</h1><p>WhatsApp > Linked Devices > Link with phone number instead</p><script>setTimeout(()=>location.reload(),15000)</script>`);if(qrData){const img=await QRCode.toDataURL(qrData);return res.send(`<h1>WhatsApp QR Scan Koro</h1><img src="${img}" width="350"><p>WhatsApp > Linked Devices > Link a Device</p><script>setTimeout(()=>location.reload(),10000)</script>`)}res.send('<h1>QR asche...</h1><script>setTimeout(()=>location.reload(),3000)</script>')});
 app.listen(process.env.PORT||3000);
@@ -51,9 +39,6 @@ async function reply(sock,jid,text,senderNum){
   if(text.trim().length<25){pendingReport.add(jid);await sock.sendMessage(jid,{text:'জি, বলুন তো কী রিপোর্ট আছে? বিস্তারিত লিখে পাঠান, আমি অ্যাডমিন টিমের কাছে পৌঁছে দিচ্ছি।'});return}
   try{await sock.sendMessage(ADMIN,{text:'📩 AhyMart রিপোর্ট/অভিযোগ\nনম্বর: +'+(senderNum||jid.split('@')[0])+'\nমেসেজ: '+text})}catch(e){}
   await sock.sendMessage(jid,{text:'ধন্যবাদ জানানোর জন্য। আপনার রিপোর্টটি অ্যাডমিন টিমের কাছে পাঠিয়ে দেওয়া হলো, তারা দেখে ব্যবস্থা নিবেন।'});return;
- }
- if(/^(ও+|আচ্ছা|হুম+|হ্যাঁ|হ্যা|ok|okay|ঠিক আছে|ধন্যবাদ|thanks|thank you|👍|❤️|😊|🙂|ভালো|বুঝলাম)[\s!.😊👍❤️]*$/i.test(text.trim())){
-  await sock.sendMessage(jid,{text:prod?('জি, '+prod.n+' নিতে চাইলে এখান থেকে অর্ডার করুন: https://ahymart.com/#product-'+prod.id+' — ডেলিভারি চার্জ অগ্রিম, প্রোডাক্টের দাম ডেলিভারিতে। আর কোনো প্রোডাক্ট দেখবেন?'):'জি, ধন্যবাদ। আর কোনো প্রোডাক্ট লাগলে বলুন, আমি আইরা সাহায্য করছি। সব প্রোডাক্ট: https://ahymart.com'});return;
  }
  if(/রাজনীতি|নির্বাচন|সরকার|দল|ধর্ম|ইসলাম|হিন্দু|খ্রিস্টান|নামাজ|মসজিদ|মন্দির|গালি|শালা|বোকা/.test(low)){
   await sock.sendMessage(jid,{text:'আমি আইরা, AhyMart-এর সেলসম্যান — আমি শুধু আমাদের প্রোডাক্ট আর অর্ডার নিয়ে সাহায্য করতে পারি। কোন প্রোডাক্ট লাগবে বলুন, দাম বলে দিচ্ছি। https://ahymart.com'});return;
