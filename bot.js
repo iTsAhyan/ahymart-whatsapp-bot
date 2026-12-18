@@ -9,6 +9,19 @@ const SOCIAL='AhyMart er sob social link:\n🌐 Website: https://ahymart.com\n�
 let PRODUCTS=[];async function loadProducts(){try{const r=await fetch('https://ahymart.com/products.json');const j=await r.json();PRODUCTS=j.products.map(p=>({id:p.id,n:p.name,p:p.price,k:p.keys}))}catch(e){}}loadProducts();setInterval(loadProducts,3600000);
 function findProduct(t){t=t.toLowerCase();return PRODUCTS.find(x=>x.k.some(k=>t.includes(k)))}
 app.get('/',async(req,res)=>{if(status==='open')return res.send('<h1>AhyMart WhatsApp Bot Connected</h1><p>Bot '+(botOn?'ON':'OFF')+'</p>');if(pairCode)return res.send(`<h1>Pairing Code: ${pairCode}</h1><p>WhatsApp > Linked Devices > Link with phone number instead</p><script>setTimeout(()=>location.reload(),15000)</script>`);if(qrData){const img=await QRCode.toDataURL(qrData);return res.send(`<h1>WhatsApp QR Scan Koro</h1><img src="${img}" width="350"><p>WhatsApp > Linked Devices > Link a Device</p><script>setTimeout(()=>location.reload(),10000)</script>`)}res.send('<h1>QR asche...</h1><script>setTimeout(()=>location.reload(),3000)</script>')});
+let globalSock=null;
+app.use(express.json());
+app.post('/receipt',async(req,res)=>{
+ try{const {whatsapp,reference,amount,verified}=req.body||{};
+  if(!globalSock||!whatsapp)return res.json({ok:false});
+  const jid='880'+String(whatsapp).replace(/\D/g,'').replace(/^880/,'').replace(/^0/,'')+'@s.whatsapp.net';
+  const card='🧾 AhyMart Payment Receipt\n━━━━━━━━━━━━━━\nরেফারেন্স: '+reference+'\nপরিমাণ: ৳'+amount+'\nঅবস্থা: '+(verified?'✅ Verified':'⏳ Verification Pending')+'\n━━━━━━━━━━━━━━\nhttps://ahymart.com';
+  const text=verified?('আলহামদুলিল্লাহ! আপনার AhyMart অর্ডার ও পেমেন্ট verified হয়েছে ✅\n\n'+card+'\n\nশীঘ্রই ডেলিভারি পেয়ে যাবেন ইনশাআল্লাহ। ধন্যবাদ AhyMart-এ কেনাকাটার জন্য!'):
+   ('আপনার AhyMart-এ অর্ডার ও Payment সফল হয়েছে, তবে পেমেন্ট এখনো verified হয়নি।\n\n'+card+'\n\nখুব জলদি আমাদের অটো সিস্টেম অথবা অ্যাডমিন প্যানেল দ্বারা পেমেন্ট verified হলে আরেকটি Money + Order Confirmation Receipt পাঠিয়ে দেওয়া হবে।');
+  await globalSock.sendMessage(jid,{text});
+  res.json({ok:true});
+ }catch(e){res.json({ok:false,error:e.message})}
+});
 app.listen(process.env.PORT||3000);
 setInterval(()=>{fetch('https://ahymart-whatsapp-bot.onrender.com/').catch(()=>{})},10000);
 const queues=new Map();const histories=new Map();const interested=new Map();const pendingReport=new Set();let knownIds=new Set([11,12,13,14,15,16,17,18,19,20,21,22]);
@@ -91,7 +104,7 @@ async function start(){
  const sock=makeWASocket({auth:state,version,browser:['Ubuntu','Chrome','20.0.04']});
  sock.ev.on('creds.update',async()=>{await saveCreds();sbSyncUp(__dirname+'/auth')});
  if(!state.creds.registered){setTimeout(async()=>{try{pairCode=await sock.requestPairingCode('8801865185165');console.log('PAIR',pairCode)}catch(e){console.log('PAIR ERR',e.message)}},3000)}
- sock.ev.on('connection.update',u=>{if(u.qr)qrData=u.qr;if(u.connection==='open'){status='open';qrData='';pairCode='';console.log('OPEN botOn='+botOn)}if(u.connection==='close'){status='close';if(u.lastDisconnect?.error?.output?.statusCode!==DisconnectReason.loggedOut)setTimeout(start,3000)}});
+ globalSock=sock;sock.ev.on('connection.update',u=>{if(u.qr)qrData=u.qr;if(u.connection==='open'){status='open';qrData='';pairCode='';console.log('OPEN botOn='+botOn)}if(u.connection==='close'){status='close';if(u.lastDisconnect?.error?.output?.statusCode!==DisconnectReason.loggedOut)setTimeout(start,3000)}});
  setInterval(async()=>{try{const r=await fetch('https://ahymart.com/sitemap.xml');const x=await r.text();const ids=[...x.matchAll(/product-(\d+)/g)].map(m=>+m[1]);for(const id of ids){if(!knownIds.has(id)){knownIds.add(id);for(const [j,pn] of interested){try{await sock.sendMessage(j,{text:'আসসালামু আলাইকুম! আপনি আগে '+pn+' খুঁজেছিলেন — AhyMart-এ নতুন প্রোডাক্ট এসেছে, দেখুন: https://ahymart.com/#product-'+id})}catch(e){}}}}}catch(e){}},6*60*60*1000);
  sock.ev.on('call',async calls=>{for(const c of calls){if(c.status==='offer'){try{await sock.rejectCall(c.id,c.from)}catch(e){} if(botOn)enqueue(c.from,async()=>{await sock.sendMessage(c.from,{text:'আমি আইরা, AhyMart-এর সেলসম্যান। দুঃখিত, আমি কলে কথা বলতে পারি না। মেসেজে লিখুন, এখানেই উত্তর দিবো। প্রোডাক্ট/অর্ডার: https://ahymart.com'})})}}});
  sock.ev.on('messages.upsert',async({messages})=>{
