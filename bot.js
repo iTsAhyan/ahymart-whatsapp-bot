@@ -27,7 +27,11 @@ const queues=new Map();const histories=new Map();const interested=new Map();cons
 function enqueue(jid,fn){const prev=queues.get(jid)||Promise.resolve();const next=prev.then(fn).catch(e=>console.log('QUEUE ERR',e.message));queues.set(jid,next);return next}
 async function reply(sock,jid,text,senderNum){
  const low=text.toLowerCase();
- const hist=histories.get(jid)||[];hist.push({role:'user',text});while(hist.length>12)hist.shift();histories.set(jid,hist);
+ let hist=histories.get(jid);
+ if(!hist){hist=[];try{const r=await fetch(process.env.SUPABASE_URL+'/rest/v1/aira_memory?chat_id=eq.'+encodeURIComponent(jid)+'&order=created_at.desc&limit=20',{headers:{apikey:process.env.SUPABASE_SERVICE_KEY,Authorization:'Bearer '+process.env.SUPABASE_SERVICE_KEY}});const rows=await r.json();if(Array.isArray(rows))hist=rows.reverse().map(x=>({role:x.role,text:x.message}))}catch(e){}}
+ hist.push({role:'user',text});while(hist.length>20)hist.shift();histories.set(jid,hist);
+ const saveMem=(role,message)=>{try{fetch(process.env.SUPABASE_URL+'/rest/v1/aira_memory',{method:'POST',headers:{apikey:process.env.SUPABASE_SERVICE_KEY,Authorization:'Bearer '+process.env.SUPABASE_SERVICE_KEY,'content-type':'application/json'},body:JSON.stringify({chat_id:jid,phone:senderNum||'',role,message})}).catch(()=>{})}catch(e){}};
+ saveMem('user',text);
  const lastProd=[...hist].reverse().map(h=>findProduct(h.text)).find(Boolean);
  if(/social|facebook|instagram|tiktok|youtube|telegram|pinterest|link dao|page link/.test(low)){await sock.sendMessage(jid,{text:SOCIAL});return}
  const prod=findProduct(text)||lastProd;if(prod)interested.set(jid,prod.n);
@@ -36,6 +40,7 @@ async function reply(sock,jid,text,senderNum){
   try{await sock.sendMessage(jid,{image:{url:'https://ahymart.com/assets/products/'+prod.img},caption:prod.n+' — ৳'+prod.p+'\n🛒 Order: https://ahymart.com/#product-'+prod.id+'\n🚚 ডেলিভারি ঢাকায় ৳৭০, বাইরে ৳১২০ অগ্রিম, প্রোডাক্টের দাম ডেলিভারিতে দিবেন।'});return}catch(e){console.log('IMG ERR',e.message)}
  }
  if(/^(hi|hello|hey|assalamu|আসসালামু|হাই|হ্যালো)/.test(low)){await sock.sendMessage(jid,{text:'আসসালামু আলাইকুম! আমি আইরা, AhyMart-এর সেলসম্যান। কোন প্রোডাক্ট লাগবে বলুন, দাম আর বিস্তারিত বলে দিচ্ছি। সব প্রোডাক্ট: https://ahymart.com'});return}
+ const _send=sock.sendMessage.bind(sock);sock={...sock,sendMessage:async(j,m)=>{if(j===jid&&m.text)saveMem('model',m.text);return _send(j,m)}};
  const ADMIN='8801821530064@s.whatsapp.net';
  if(pendingReport.has(jid)){
   pendingReport.delete(jid);
